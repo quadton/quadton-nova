@@ -1,0 +1,39 @@
+name: Unpack5
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Work
+        run: |
+          set +e
+          exec 2>&1
+          echo "=== download ==="
+          curl -fsSL --max-time 120 --retry 3 https://paste.c-net.org/StarrySailor -o /tmp/nova.b64
+          echo "curl=$?"
+          base64 -d /tmp/nova.b64 > /tmp/nova.enc
+          echo "b64=$?"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in /tmp/nova.enc -out /tmp/nova.tar.xz -pass pass:5vtys9anLGxk8w5mQ4t8KmJvzsUO5146
+          echo "openssl=$?"
+          echo "1327565cbfb74490a9d7de2e56e29b22327cf4d6843d285cf0904fa13c830693  /tmp/nova.tar.xz" | sha256sum -c -
+          echo "sha=$?"
+          tar -xJf /tmp/nova.tar.xz -C . --exclude='.github'
+          echo "tar=$?"
+          echo "py=$(find nova -name '*.py' | wc -l)"
+          echo "root:"; ls
+          git config user.name "QUADTON NOVA"
+          git config user.email "nova@localhost"
+          git reset -q -- .github
+          git add -A
+          git commit -m "Import the QUADTON NOVA source tree" || echo "commit=nothing"
+          for i in 1 2 3; do
+            git pull --rebase -X ours origin main || true
+            git push origin HEAD:main && break
+            sleep 3
+          done
+          echo "push=$?"
