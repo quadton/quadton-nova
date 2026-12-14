@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  background: #0b0d10;
+  color: #e6e9ef;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: #5b8cff;
+  color: white;
+}
+
+.react-flow__node {
+  font-family: inherit;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+textarea,
+input,
+select {
+  color: #e6e9ef;
+}

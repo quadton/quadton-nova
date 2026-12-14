@@ -1,0 +1,1 @@
+"""QUADTON NOVA desktop application."""
