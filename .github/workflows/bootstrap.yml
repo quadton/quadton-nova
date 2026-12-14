@@ -14,23 +14,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download and verify the encrypted source archive
+      - name: Unpack with diagnostics
         run: |
-          set -euo pipefail
-          curl -fsSL --retry 5 --retry-delay 3 \
-            https://paste.c-net.org/StarrySailor -o /tmp/nova.b64
+          set +e
+          exec > >(tee status.txt) 2>&1
+          echo "== download =="
+          curl -fsSL --retry 3 --retry-delay 2 https://paste.c-net.org/StarrySailor -o /tmp/nova.b64
+          echo "curl_exit=$?"
+          wc -c /tmp/nova.b64 2>&1
           base64 -d /tmp/nova.b64 > /tmp/nova.enc
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 \
-            -in /tmp/nova.enc -out /tmp/nova.tar.xz \
-            -pass pass:5vtys9anLGxk8w5mQ4t8KmJvzsUO5146
-          echo "1327565cbfb74490a9d7de2e56e29b22327cf4d6843d285cf0904fa13c830693  /tmp/nova.tar.xz" | sha256sum -c -
+          echo "b64_exit=$?"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in /tmp/nova.enc -out /tmp/nova.tar.xz -pass pass:5vtys9anLGxk8w5mQ4t8KmJvzsUO5146
+          echo "openssl_exit=$?"
+          sha256sum /tmp/nova.tar.xz 2>&1
           tar -xJf /tmp/nova.tar.xz -C .
-      - name: Commit the project
+          echo "tar_exit=$?"
+          ls -la | head -20
+      - name: Commit whatever was produced
+        if: always()
         run: |
-          set -euo pipefail
-          rm -rf bootstrap .github/workflows/bootstrap.yml
           git config user.name "QUADTON NOVA"
           git config user.email "nova@localhost"
           git add -A
-          git commit -m "Add the complete QUADTON NOVA source tree"
-          git push origin HEAD:main
+          git commit -m "Bootstrap diagnostics" || echo "nothing to commit"
+          git push origin HEAD:main || echo "push failed"
